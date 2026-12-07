@@ -52,12 +52,13 @@ runs:
   using: composite
   steps:
     - name: Setup Terraform
-      uses: hashicorp/setup-terraform@v3
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       with:
+        terraform_version: 1.17.3
         terraform_wrapper: false
 
     - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@v4
+      uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
       with:
         aws-access-key-id: ${{ inputs.aws-key-id }}
         aws-secret-access-key: ${{ inputs.aws-secret-access-key }}
@@ -67,7 +68,7 @@ runs:
     - name: Terraform init
       shell: bash
       working-directory: ${{ inputs.terraform-dir }}
-      run: terraform init -input=false
+      run: terraform init -lockfile=readonly -input=false
 
     - name: Terraform fmt -check
       shell: bash
@@ -85,7 +86,7 @@ runs:
       run: terraform apply -auto-approve
 
     - name: Setup Bun
-      uses: oven-sh/setup-bun@v2
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
         bun-version-file: ".bun-version"
 
@@ -97,17 +98,27 @@ runs:
       shell: bash
       run: |
         echo "Deploying to Vercel..."
-        npx vercel deploy --prod --token=${{ inputs.vercel-token }} \
-          -e NEXT_PUBLIC_CDN_URL=${{ inputs.cdn-url }} \
-          -e NEXT_PUBLIC_ADMIN_URL=${{ inputs.admin-url }} \
-          -e AWS_REGION=${{ inputs.aws-region }} \
-          -e AWS_ACCESS_KEY_ID=${{ inputs.aws-key-id }} \
-          -e AWS_SECRET_ACCESS_KEY=${{ inputs.aws-secret-access-key }} \
-          -e S3_BUCKET_NAME=${{ inputs.s3-bucket-name }} \
-          -e DYNAMODB_TABLE_NAME=${{ inputs.dynamodb-table-name }} \
-          -e BASIC_AUTH_USER=${{ inputs.basic-auth-user }} \
-          -e BASIC_AUTH_PASSWORD=${{ inputs.basic-auth-password }}
+        npx --yes vercel@68.6.0 deploy --prod --token="${INPUTS_VERCEL_TOKEN}" \
+          -e "NEXT_PUBLIC_CDN_URL=${INPUTS_CDN_URL}" \
+          -e "NEXT_PUBLIC_ADMIN_URL=${INPUTS_ADMIN_URL}" \
+          -e "AWS_REGION=${INPUTS_AWS_REGION}" \
+          -e "AWS_ACCESS_KEY_ID=${INPUTS_AWS_KEY_ID}" \
+          -e "AWS_SECRET_ACCESS_KEY=${INPUTS_AWS_SECRET_ACCESS_KEY}" \
+          -e "S3_BUCKET_NAME=${INPUTS_S3_BUCKET_NAME}" \
+          -e "DYNAMODB_TABLE_NAME=${INPUTS_DYNAMODB_TABLE_NAME}" \
+          -e "BASIC_AUTH_USER=${INPUTS_BASIC_AUTH_USER}" \
+          -e "BASIC_AUTH_PASSWORD=${INPUTS_BASIC_AUTH_PASSWORD}"
         echo "✓ Deployment complete!"
       env:
         VERCEL_ORG_ID: ${{ inputs.vercel-org-id }}
         VERCEL_PROJECT_ID: ${{ inputs.vercel-project-id }}
+        INPUTS_VERCEL_TOKEN: ${{ inputs.vercel-token }}
+        INPUTS_CDN_URL: ${{ inputs.cdn-url }}
+        INPUTS_ADMIN_URL: ${{ inputs.admin-url }}
+        INPUTS_AWS_REGION: ${{ inputs.aws-region }}
+        INPUTS_AWS_KEY_ID: ${{ inputs.aws-key-id }}
+        INPUTS_AWS_SECRET_ACCESS_KEY: ${{ inputs.aws-secret-access-key }}
+        INPUTS_S3_BUCKET_NAME: ${{ inputs.s3-bucket-name }}
+        INPUTS_DYNAMODB_TABLE_NAME: ${{ inputs.dynamodb-table-name }}
+        INPUTS_BASIC_AUTH_USER: ${{ inputs.basic-auth-user }}
+        INPUTS_BASIC_AUTH_PASSWORD: ${{ inputs.basic-auth-password }}
